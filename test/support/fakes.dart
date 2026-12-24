@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:snapmap/app.dart';
+import 'package:snapmap/data/auth_repository.dart';
 import 'package:snapmap/data/category_repository.dart';
 import 'package:snapmap/data/poi_repository.dart';
+import 'package:snapmap/data/profile_repository.dart';
 import 'package:snapmap/models/geo_point.dart';
 import 'package:snapmap/models/nearby_poi.dart';
 import 'package:snapmap/models/poi_category.dart';
@@ -133,14 +135,133 @@ class FakeLocationService implements LocationService {
   }
 }
 
+/// The test user's id and the only password the fake accepts.
+const testUserId = 'user-1';
+const testPassword = 'secret123';
+
+/// Profiles kept in memory, by user id.
+class FakeProfileRepository implements ProfileRepository {
+  FakeProfileRepository({Map<String, Profile>? profiles})
+    : profiles = profiles ?? {};
+
+  final Map<String, Profile> profiles;
+  final List<String> deletedUsers = [];
+
+  /// Called by [FakeAuthRepository] when an account is deleted.
+  void Function()? onAccountDeleted;
+
+  @override
+  Future<Profile?> fetchProfile(String userId) async => profiles[userId];
+
+  @override
+  Future<void> updateProfile(
+    String userId, {
+    required String displayName,
+    String? bio,
+  }) async {
+    profiles[userId] = Profile(
+      id: userId,
+      displayName: displayName,
+      bio: bio ?? profiles[userId]?.bio,
+    );
+  }
+
+  @override
+  Future<void> deleteAccount(String userId) async {
+    deletedUsers.add(userId);
+    profiles.remove(userId);
+    onAccountDeleted?.call();
+  }
+}
+
+/// Accounts kept in memory. Sign-in works with [testPassword] only.
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({this.profiles, SignedInUser? signedIn})
+    : _user = signedIn {
+    profiles?.onAccountDeleted = () => _set(null);
+  }
+
+  final FakeProfileRepository? profiles;
+  final _changes = StreamController<AuthChange>.broadcast();
+  SignedInUser? _user;
+  String password = testPassword;
+
+  /// When true, sign-up needs an email confirmation (no session yet).
+  bool confirmEmail = false;
+  final List<String> resetEmails = [];
+
+  void _set(SignedInUser? user, {bool passwordRecovery = false}) {
+    _user = user;
+    _changes.add(AuthChange(user, passwordRecovery: passwordRecovery));
+  }
+
+  @override
+  SignedInUser? get currentUser => _user;
+
+  @override
+  Stream<AuthChange> get changes => _changes.stream;
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    if (password != this.password) {
+      throw const AuthFailure('Wrong email or password.');
+    }
+    _set(SignedInUser(id: testUserId, email: email.trim()));
+  }
+
+  @override
+  Future<bool> signUp({
+    required String email,
+    required String password,
+    required String displayName,
+  }) async {
+    profiles?.profiles[testUserId] = Profile(
+      id: testUserId,
+      displayName: displayName.trim(),
+    );
+    if (confirmEmail) return false;
+    _set(SignedInUser(id: testUserId, email: email.trim()));
+    return true;
+  }
+
+  @override
+  Future<void> signOut() async => _set(null);
+
+  @override
+  Future<void> sendPasswordReset(String email) async => resetEmails.add(email);
+
+  @override
+  Future<void> updatePassword(String newPassword) async =>
+      password = newPassword;
+
+  /// Acts as if the user opened a password reset link from their email.
+  void openResetLink() => _set(
+    _user ?? const SignedInUser(id: testUserId, email: 'hamza@example.com'),
+    passwordRecovery: true,
+  );
+}
+
 /// The whole app, with fakes instead of Supabase and the GPS.
 Widget buildTestApp({
   CategoryRepository? categories,
   PoiRepository? pois,
   LocationService? location,
+  AuthRepository? auth,
+  ProfileRepository? profiles,
 }) {
+  final profileRepository = profiles ?? FakeProfileRepository();
   return MultiProvider(
     providers: [
+      Provider<AuthRepository>.value(
+        value:
+            auth ??
+            FakeAuthRepository(
+              profiles: profileRepository is FakeProfileRepository
+                  ? profileRepository
+                  : null,
+            ),
+      ),
+      Provider<ProfileRepository>.value(value: profileRepository),
       Provider<CategoryRepository>.value(
         value: categories ?? FakeCategoryRepository(),
       ),
