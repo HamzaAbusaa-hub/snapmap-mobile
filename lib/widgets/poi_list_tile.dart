@@ -6,9 +6,17 @@ import 'category_style.dart';
 
 /// One place in the nearby list: category icon, name, distance and photos.
 class PoiListTile extends StatelessWidget {
-  const PoiListTile({required this.poi, this.onTap, super.key});
+  const PoiListTile({
+    required this.poi,
+    this.selected = false,
+    this.onTap,
+    super.key,
+  });
 
   final NearbyPoi poi;
+
+  /// True when this place is the one shown on the map.
+  final bool selected;
   final VoidCallback? onTap;
 
   @override
@@ -25,6 +33,7 @@ class PoiListTile extends StatelessWidget {
         '${poi.categoryName} · ${formatDistance(poi.distanceMeters)}'
         ' · ${formatPhotoCount(poi.photoCount)}',
       ),
+      selected: selected,
       onTap: onTap,
     );
   }

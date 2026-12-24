@@ -9,6 +9,7 @@ import 'package:snapmap/data/poi_repository.dart';
 import 'package:snapmap/models/geo_point.dart';
 import 'package:snapmap/models/nearby_poi.dart';
 import 'package:snapmap/models/poi_category.dart';
+import 'package:snapmap/screens/explore_screen.dart';
 import 'package:snapmap/services/location_service.dart';
 
 /// Where the fake phone is in the tests: JUST campus, Irbid.
@@ -145,6 +146,13 @@ Widget buildTestApp({
       ),
       Provider<PoiRepository>.value(value: pois ?? FakePoiRepository()),
       Provider<LocationService>.value(value: location ?? FakeLocationService()),
+      // The Google map needs a real phone, so the tests show which place
+      // the map would be showing instead.
+      Provider<ExploreMapBuilder>.value(
+        value: (explore, _) => Center(
+          child: Text('Map: ${explore.selectedPoi?.name ?? 'no place'}'),
+        ),
+      ),
     ],
     child: const SnapmapApp(),
   );

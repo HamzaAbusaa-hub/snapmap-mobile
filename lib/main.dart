@@ -6,7 +6,9 @@ import 'app.dart';
 import 'config/env.dart';
 import 'data/category_repository.dart';
 import 'data/poi_repository.dart';
+import 'screens/explore_screen.dart';
 import 'services/location_service.dart';
+import 'widgets/poi_map.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +33,10 @@ Future<void> main() async {
         Provider<PoiRepository>(create: (_) => SupabasePoiRepository(client)),
         Provider<LocationService>(
           create: (_) => const GeolocatorLocationService(),
+        ),
+        Provider<ExploreMapBuilder>.value(
+          value: (explore, bottomFraction) =>
+              PoiMap(explore: explore, bottomFraction: bottomFraction),
         ),
       ],
       child: const SnapmapApp(),

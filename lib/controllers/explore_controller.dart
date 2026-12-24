@@ -51,6 +51,7 @@ class ExploreController extends ChangeNotifier {
   bool _failed = false;
   bool _loadMoreFailed = false;
   bool _hasMore = false;
+  String? _selectedPoiId;
 
   /// Goes up with every new search, so a slow old answer can't replace the
   /// answer to a newer search.
@@ -78,6 +79,22 @@ class ExploreController extends ChangeNotifier {
   bool get failed => _failed;
   bool get loadMoreFailed => _loadMoreFailed;
   bool get hasMore => _hasMore;
+
+  /// The place highlighted on the map and in the list, if any.
+  String? get selectedPoiId => _selectedPoiId;
+  NearbyPoi? get selectedPoi {
+    for (final poi in _pois) {
+      if (poi.id == _selectedPoiId) return poi;
+    }
+    return null;
+  }
+
+  /// Highlights [poi] on the map and in the list; null clears it.
+  void selectPoi(NearbyPoi? poi) {
+    if (poi?.id == _selectedPoiId) return;
+    _selectedPoiId = poi?.id;
+    _notify();
+  }
 
   /// Loads the categories and the phone's location, then the places.
   Future<void> start() async {
