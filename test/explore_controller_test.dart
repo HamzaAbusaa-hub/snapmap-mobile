@@ -107,7 +107,7 @@ void main() {
       location.result = const LocationResult.found(testPhonePosition);
       await explore.onAppResumed();
 
-      expect(location.askPermissionCalls, [true, false]);
+      expect(location.askPermissionCalls, [false, false]);
       expect(explore.locationProblem, isNull);
       expect(pois.lastQuery.center, testPhonePosition);
     },

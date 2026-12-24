@@ -61,7 +61,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Showing places around Amman'), findsNothing);
-    expect(location.askPermissionCalls, [true, true]);
+    // Explore only checks at start; the button asks.
+    expect(location.askPermissionCalls, [false, true]);
     expect(pois.lastQuery.center, testPhonePosition);
   });
 

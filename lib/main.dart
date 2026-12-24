@@ -12,6 +12,7 @@ import 'data/profile_repository.dart';
 import 'data/report_repository.dart';
 import 'screens/explore_screen.dart';
 import 'services/location_service.dart';
+import 'services/onboarding_store.dart';
 import 'services/photo_picker.dart';
 import 'services/secure_session_storage.dart';
 import 'widgets/poi_map.dart';
@@ -27,14 +28,16 @@ Future<void> main() async {
   await Supabase.initialize(
     url: Env.supabaseUrl,
     publishableKey: Env.supabasePublishableKey,
-    // Keep the signed-in session in encrypted storage (SRS 5.3).
+    // Keep the signed-in session in encrypted storage (SRS 3.5.2).
     authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
   );
 
   final client = Supabase.instance.client;
+  final onboarding = await PrefsOnboardingStore.open();
   runApp(
     MultiProvider(
       providers: [
+        Provider<OnboardingStore>.value(value: onboarding),
         Provider<AuthRepository>(create: (_) => SupabaseAuthRepository(client)),
         Provider<ProfileRepository>(
           create: (_) => SupabaseProfileRepository(client),

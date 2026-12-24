@@ -107,8 +107,10 @@ class ExploreController extends ChangeNotifier {
   }
 
   /// Loads the categories and the phone's location, then the places.
+  /// It does not show the permission dialog itself: the welcome screen asks
+  /// on the first launch, and the location banner asks when tapped.
   Future<void> start() async {
-    await Future.wait([_loadCategories(), _locate(askPermission: true)]);
+    await Future.wait([_loadCategories(), _locate(askPermission: false)]);
     await refresh();
   }
 

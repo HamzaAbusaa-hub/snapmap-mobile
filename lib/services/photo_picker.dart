@@ -17,7 +17,7 @@ abstract interface class PhotoPicker {
 ///
 /// Every photo is resized to at most 2048 px on the longest side and saved
 /// again as JPEG without its EXIF data, so the exact GPS position where the
-/// photo was taken is never uploaded (SRS 3.2.5 and 5.3).
+/// photo was taken is never uploaded (SRS 3.2.5 and 3.5.2).
 class DevicePhotoPicker implements PhotoPicker {
   DevicePhotoPicker([ImagePicker? picker]) : _picker = picker ?? ImagePicker();
 
