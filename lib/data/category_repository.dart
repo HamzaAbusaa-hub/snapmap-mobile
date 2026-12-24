@@ -16,10 +16,11 @@ class SupabaseCategoryRepository implements CategoryRepository {
 
   @override
   Future<List<PoiCategory>> fetchAll() async {
+    // The Dart client sorts in descending order unless told otherwise.
     final rows = await _client
         .from('categories')
         .select('id, name, marker_hue')
-        .order('id');
+        .order('id', ascending: true);
     return rows.map(PoiCategory.fromJson).toList();
   }
 }
