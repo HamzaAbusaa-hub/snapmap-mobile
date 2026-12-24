@@ -8,8 +8,8 @@ void main() {
     await tester.pumpWidget(const SnapmapApp());
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Map'), findsOneWidget);
-    expect(find.text('Nearby'), findsOneWidget);
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Add'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
 
