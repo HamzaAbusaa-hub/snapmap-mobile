@@ -15,9 +15,17 @@ import '../utils/map_math.dart';
 /// [bottomFraction] is the part of the map covered by the list sheet, so the
 /// camera centres on the part the user can see.
 class PoiMap extends StatefulWidget {
-  const PoiMap({required this.explore, this.bottomFraction = 0, super.key});
+  const PoiMap({
+    required this.explore,
+    required this.onOpenPoi,
+    this.bottomFraction = 0,
+    super.key,
+  });
 
   final ExploreController explore;
+
+  /// Opens a place's page when its info window is tapped.
+  final ValueChanged<NearbyPoi> onOpenPoi;
   final double bottomFraction;
 
   @override
@@ -147,7 +155,10 @@ class _PoiMapState extends State<PoiMap> {
       ),
       infoWindow: InfoWindow(
         title: poi.name,
-        snippet: '${poi.categoryName} · ${formatDistance(poi.distanceMeters)}',
+        snippet:
+            '${poi.categoryName} · ${formatDistance(poi.distanceMeters)}'
+            ' · tap for details',
+        onTap: () => widget.onOpenPoi(poi),
       ),
       onTap: () {
         if (widget.explore.selectedPoiId != poi.id) _selectedFromMap = true;

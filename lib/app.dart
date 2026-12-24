@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'controllers/app_events.dart';
 import 'controllers/session_controller.dart';
 import 'data/auth_repository.dart';
 import 'data/profile_repository.dart';
@@ -13,11 +14,16 @@ class SnapmapApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (context) => SessionController(
-        auth: context.read<AuthRepository>(),
-        profiles: context.read<ProfileRepository>(),
-      )..start(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (context) => SessionController(
+            auth: context.read<AuthRepository>(),
+            profiles: context.read<ProfileRepository>(),
+          )..start(),
+        ),
+        ChangeNotifierProvider(create: (_) => AppEvents()),
+      ],
       child: MaterialApp(
         title: 'Snapmap',
         debugShowCheckedModeBanner: false,

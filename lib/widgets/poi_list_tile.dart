@@ -10,6 +10,7 @@ class PoiListTile extends StatelessWidget {
     required this.poi,
     this.selected = false,
     this.onTap,
+    this.onShowOnMap,
     super.key,
   });
 
@@ -17,7 +18,12 @@ class PoiListTile extends StatelessWidget {
 
   /// True when this place is the one shown on the map.
   final bool selected;
+
+  /// Opens the place's page.
   final VoidCallback? onTap;
+
+  /// Moves the map to the place.
+  final VoidCallback? onShowOnMap;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +39,13 @@ class PoiListTile extends StatelessWidget {
         '${poi.categoryName} · ${formatDistance(poi.distanceMeters)}'
         ' · ${formatPhotoCount(poi.photoCount)}',
       ),
+      trailing: onShowOnMap == null
+          ? null
+          : IconButton(
+              tooltip: 'Show on map',
+              icon: const Icon(Icons.map_outlined),
+              onPressed: onShowOnMap,
+            ),
       selected: selected,
       onTap: onTap,
     );

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../controllers/app_events.dart';
 import '../controllers/explore_controller.dart';
 import '../data/category_repository.dart';
 import '../data/poi_repository.dart';
@@ -8,12 +11,15 @@ import '../models/nearby_poi.dart';
 import '../services/location_service.dart';
 import '../widgets/category_style.dart';
 import '../widgets/poi_list_tile.dart';
+import 'poi_details_screen.dart';
 
 /// Builds the map part of Explore. The app gives the Google map (PoiMap);
 /// widget tests give a simple box, because the Google map needs a real phone.
+/// [onOpenPoi] opens a place's page (from a marker's info window).
 typedef ExploreMapBuilder = Widget Function(
   ExploreController explore,
   double bottomFraction,
+  ValueChanged<NearbyPoi> onOpenPoi,
 );
 
 /// Explore tab: places around the user, filtered by category and radius.
@@ -30,6 +36,7 @@ class ExploreScreen extends StatelessWidget {
         categories: context.read<CategoryRepository>(),
         pois: context.read<PoiRepository>(),
         location: context.read<LocationService>(),
+        events: context.read<AppEvents>(),
       )..start(),
       child: const _ExploreView(),
     );
@@ -49,6 +56,9 @@ class _ExploreViewState extends State<_ExploreView> {
 
   final _sheet = DraggableScrollableController();
   late final AppLifecycleListener _lifecycle;
+  final _searchText = TextEditingController();
+  bool _searching = false;
+  Timer? _searchDelay;
 
   @override
   void initState() {
@@ -65,7 +75,39 @@ class _ExploreViewState extends State<_ExploreView> {
   void dispose() {
     _lifecycle.dispose();
     _sheet.dispose();
+    _searchDelay?.cancel();
+    _searchText.dispose();
     super.dispose();
+  }
+
+  /// Searches a moment after the user stops typing, not on every letter.
+  void _onSearchChanged(String text) {
+    _searchDelay?.cancel();
+    _searchDelay = Timer(
+      const Duration(milliseconds: 400),
+      () => _runSearch(text),
+    );
+  }
+
+  void _runSearch(String text) {
+    _searchDelay?.cancel();
+    if (mounted) context.read<ExploreController>().setSearch(text);
+  }
+
+  void _toggleSearch() {
+    setState(() => _searching = !_searching);
+    if (!_searching) {
+      _searchText.clear();
+      _runSearch('');
+    }
+  }
+
+  void _openDetails(NearbyPoi poi) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PoiDetailsScreen(poiId: poi.id, preview: poi),
+      ),
+    );
   }
 
   /// Shows [poi] on the map and lowers the sheet so the map can be seen.
@@ -85,7 +127,28 @@ class _ExploreViewState extends State<_ExploreView> {
     final explore = context.watch<ExploreController>();
     final buildMap = context.read<ExploreMapBuilder>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Snapmap')),
+      appBar: AppBar(
+        title: _searching
+            ? TextField(
+                controller: _searchText,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  hintText: 'Search places by name',
+                  border: InputBorder.none,
+                ),
+                onChanged: _onSearchChanged,
+                onSubmitted: _runSearch,
+              )
+            : const Text('Snapmap'),
+        actions: [
+          IconButton(
+            tooltip: _searching ? 'Close search' : 'Search',
+            icon: Icon(_searching ? Icons.close : Icons.search),
+            onPressed: _toggleSearch,
+          ),
+        ],
+      ),
       body: Column(
         children: [
           _CategoryBar(explore: explore),
@@ -94,7 +157,9 @@ class _ExploreViewState extends State<_ExploreView> {
           Expanded(
             child: Stack(
               children: [
-                Positioned.fill(child: buildMap(explore, _sheetSize)),
+                Positioned.fill(
+                  child: buildMap(explore, _sheetSize, _openDetails),
+                ),
                 DraggableScrollableSheet(
                   controller: _sheet,
                   initialChildSize: _sheetSize,
@@ -104,7 +169,8 @@ class _ExploreViewState extends State<_ExploreView> {
                   builder: (context, scrollController) => _NearbySheet(
                     explore: explore,
                     scrollController: scrollController,
-                    onPoiTap: _showOnMap,
+                    onPoiTap: _openDetails,
+                    onShowOnMap: _showOnMap,
                   ),
                 ),
               ],
@@ -211,11 +277,13 @@ class _NearbySheet extends StatelessWidget {
     required this.explore,
     required this.scrollController,
     required this.onPoiTap,
+    required this.onShowOnMap,
   });
 
   final ExploreController explore;
   final ScrollController scrollController;
   final ValueChanged<NearbyPoi> onPoiTap;
+  final ValueChanged<NearbyPoi> onShowOnMap;
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +321,10 @@ class _NearbySheet extends StatelessWidget {
       } else {
         message = _SheetMessage(
           icon: Icons.travel_explore,
-          text: 'No places found within ${explore.radiusKm} km.',
+          text: explore.search.isEmpty
+              ? 'No places found within ${explore.radiusKm} km.'
+              : 'No places called "${explore.search}" within '
+                    '${explore.radiusKm} km.',
           actionLabel: explore.radiusKm < biggest
               ? 'Search within $biggest km'
               : null,
@@ -278,6 +349,7 @@ class _NearbySheet extends StatelessWidget {
             poi: poi,
             selected: poi.id == explore.selectedPoiId,
             onTap: () => onPoiTap(poi),
+            onShowOnMap: () => onShowOnMap(poi),
           );
         },
       ),
