@@ -1,7 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// The Google Maps API key lives in android/local.properties (MAPS_API_KEY=...).
+// That file is not uploaded to GitHub, so each developer adds the key on their
+// own laptop.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val mapsApiKey: String = localProperties.getProperty("MAPS_API_KEY") ?: ""
+if (mapsApiKey.isEmpty()) {
+    logger.warn("MAPS_API_KEY is missing from android/local.properties, so the map will stay empty.")
 }
 
 android {
@@ -27,6 +41,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Fills ${MAPS_API_KEY} in AndroidManifest.xml.
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     buildTypes {
