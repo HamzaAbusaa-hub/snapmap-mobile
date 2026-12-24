@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../controllers/app_events.dart';
 import '../controllers/session_controller.dart';
 import '../data/auth_repository.dart';
+import '../data/post_repository.dart';
 import '../data/profile_repository.dart';
+import '../utils/format.dart';
 import '../utils/validators.dart';
 import '../widgets/form_widgets.dart';
 import '../widgets/sign_in_prompt.dart';
+import 'poi_details_screen.dart';
 
 /// Profile tab (SRS 3.2.2). Guests are asked to sign in or create an account.
 class ProfileScreen extends StatelessWidget {
@@ -66,6 +70,7 @@ class _ProfileView extends StatelessWidget {
             child: Text(bio, textAlign: TextAlign.center),
           ),
         const SizedBox(height: 16),
+        _MyPosts(userId: session.user!.id),
         const Divider(),
         ListTile(
           leading: const Icon(Icons.edit_outlined),
@@ -255,6 +260,120 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
           onPressed: _busy ? null : _save,
           child: _busy ? const ButtonSpinner() : const Text('Save'),
         ),
+      ],
+    );
+  }
+}
+
+/// The user's own posts. Tapping one opens its place (SRS 3.2.2).
+class _MyPosts extends StatefulWidget {
+  const _MyPosts({required this.userId});
+
+  final String userId;
+
+  @override
+  State<_MyPosts> createState() => _MyPostsState();
+}
+
+class _MyPostsState extends State<_MyPosts> {
+  List<MyPost>? _posts;
+  bool _failed = false;
+  late final AppEvents _events;
+
+  @override
+  void initState() {
+    super.initState();
+    _events = context.read<AppEvents>()..addListener(_load);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _events.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final repository = context.read<PostRepository>();
+    try {
+      final posts = await repository.fetchPostsBy(widget.userId);
+      if (mounted) {
+        setState(() {
+          _posts = posts;
+          _failed = false;
+        });
+      }
+    } catch (error) {
+      debugPrint('Could not load my posts: $error');
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final posts = _posts;
+    final repository = context.read<PostRepository>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text('My photos', style: theme.textTheme.titleMedium),
+        ),
+        if (posts == null && _failed)
+          ListTile(
+            leading: const Icon(Icons.wifi_off),
+            title: const Text('Could not load your photos.'),
+            trailing: TextButton(onPressed: _load, child: const Text('Retry')),
+          )
+        else if (posts == null)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: LinearProgressIndicator(),
+          )
+        else if (posts.isEmpty)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Text(
+              'You have not shared photos yet. Open a place and tap '
+              '"Upload photos here".',
+            ),
+          )
+        else
+          for (final post in posts)
+            ListTile(
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox.square(
+                  dimension: 56,
+                  child: post.photoPaths.isEmpty
+                      ? const ColoredBox(color: Colors.black12)
+                      : Image.network(
+                          repository.photoUrl(post.photoPaths.first),
+                          fit: BoxFit.cover,
+                          cacheWidth: 150,
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.broken_image_outlined),
+                        ),
+                ),
+              ),
+              title: Text(post.poiName),
+              subtitle: Text(
+                [
+                  formatPhotoCount(post.photoPaths.length),
+                  formatDate(post.createdAt),
+                  ?post.caption,
+                ].join(' · '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PoiDetailsScreen(poiId: post.poiId),
+                ),
+              ),
+            ),
       ],
     );
   }

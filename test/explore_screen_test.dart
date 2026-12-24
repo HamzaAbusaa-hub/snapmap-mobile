@@ -135,7 +135,12 @@ void main() {
     await openApp(tester);
     expect(find.text('Map: no place'), findsOneWidget);
 
-    await tester.tap(find.text('Shawarma Corner'));
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Shawarma Corner'),
+        matching: find.byTooltip('Show on map'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Map: Shawarma Corner'), findsOneWidget);

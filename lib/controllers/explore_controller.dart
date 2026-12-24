@@ -6,6 +6,7 @@ import '../models/geo_point.dart';
 import '../models/nearby_poi.dart';
 import '../models/poi_category.dart';
 import '../services/location_service.dart';
+import 'app_events.dart';
 
 /// The state of the Explore tab: where we search, the filters, and the places
 /// found. The screen listens to it and redraws when it changes.
@@ -14,9 +15,13 @@ class ExploreController extends ChangeNotifier {
     required CategoryRepository categories,
     required PoiRepository pois,
     required LocationService location,
+    this._events,
   }) : _categoryRepository = categories,
        _poiRepository = pois,
-       _locationService = location;
+       _locationService = location {
+    // Search again when someone adds a place or photos.
+    _events?.addListener(_onPlacesChanged);
+  }
 
   /// Where we search when the phone's location is not available
   /// (downtown Amman).
@@ -31,6 +36,7 @@ class ExploreController extends ChangeNotifier {
   final CategoryRepository _categoryRepository;
   final PoiRepository _poiRepository;
   final LocationService _locationService;
+  final AppEvents? _events;
 
   GeoPoint _center = defaultCenter;
   bool _hasUserLocation = false;
@@ -44,6 +50,7 @@ class ExploreController extends ChangeNotifier {
 
   int _radiusKm = 10;
   PoiSort _sort = PoiSort.nearest;
+  String _search = '';
 
   List<NearbyPoi> _pois = const [];
   bool _loading = false;
@@ -72,6 +79,9 @@ class ExploreController extends ChangeNotifier {
 
   int get radiusKm => _radiusKm;
   PoiSort get sort => _sort;
+
+  /// The text the user searches for in place names ('' = no search).
+  String get search => _search;
 
   List<NearbyPoi> get pois => _pois;
   bool get isLoading => _loading;
@@ -165,6 +175,18 @@ class ExploreController extends ChangeNotifier {
     await refresh();
   }
 
+  /// Searches place names (SRS: search POIs by name).
+  Future<void> setSearch(String text) async {
+    final search = text.trim();
+    if (search == _search) return;
+    _search = search;
+    await refresh();
+  }
+
+  void _onPlacesChanged() {
+    refresh();
+  }
+
   /// Tries again after a network error.
   Future<void> retry() async {
     if (_categoriesFailed) await _loadCategories();
@@ -235,6 +257,7 @@ class ExploreController extends ChangeNotifier {
     center: _center,
     radiusMeters: _radiusKm * 1000,
     categoryIds: Set.unmodifiable(_selectedCategoryIds),
+    search: _search.isEmpty ? null : _search,
     sort: _sort,
     limit: pageSize,
     offset: offset,
@@ -248,6 +271,7 @@ class ExploreController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _events?.removeListener(_onPlacesChanged);
     super.dispose();
   }
 }

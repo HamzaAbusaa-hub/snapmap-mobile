@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/geo_point.dart';
 import '../models/nearby_poi.dart';
+import '../models/poi_details.dart';
 
 /// How the nearby list is ordered (SRS: nearest, newest, most photos).
 enum PoiSort {
@@ -47,6 +48,23 @@ class NearbyQuery {
 /// fake instead of Supabase.
 abstract interface class PoiRepository {
   Future<List<NearbyPoi>> fetchNearby(NearbyQuery query);
+
+  /// Places with a similar name within 50 m (duplicate warning, SRS 3.2.4).
+  Future<List<SimilarPoi>> findSimilar({
+    required String name,
+    required GeoPoint location,
+  });
+
+  /// Creates a POI for the signed-in user and returns its id.
+  Future<String> createPoi({
+    required String name,
+    required int categoryId,
+    required GeoPoint location,
+    String? description,
+  });
+
+  /// One POI with its creator's name, or null when it no longer exists.
+  Future<PoiDetails?> fetchDetails(String poiId);
 }
 
 /// Reads points of interest from Supabase.
@@ -78,5 +96,54 @@ class SupabasePoiRepository implements PoiRepository {
     return rows
         .map((row) => NearbyPoi.fromJson(row as Map<String, dynamic>))
         .toList();
+  }
+
+  @override
+  Future<List<SimilarPoi>> findSimilar({
+    required String name,
+    required GeoPoint location,
+  }) async {
+    final List<dynamic> rows = await _client.rpc(
+      'similar_pois',
+      params: {
+        'p_name': name.trim(),
+        'p_lat': location.latitude,
+        'p_lng': location.longitude,
+      },
+    );
+    return rows
+        .map((row) => SimilarPoi.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<String> createPoi({
+    required String name,
+    required int categoryId,
+    required GeoPoint location,
+    String? description,
+  }) async {
+    // create_poi sets created_by to the signed-in user (auth.uid()).
+    final id = await _client.rpc(
+      'create_poi',
+      params: {
+        'p_name': name.trim(),
+        'p_category_id': categoryId,
+        'p_lat': location.latitude,
+        'p_lng': location.longitude,
+        'p_description': description?.trim(),
+      },
+    );
+    return id as String;
+  }
+
+  @override
+  Future<PoiDetails?> fetchDetails(String poiId) async {
+    final List<dynamic> rows = await _client.rpc(
+      'poi_details',
+      params: {'p_id': poiId},
+    );
+    if (rows.isEmpty) return null;
+    return PoiDetails.fromJson(rows.first as Map<String, dynamic>);
   }
 }

@@ -7,9 +7,12 @@ import 'config/env.dart';
 import 'data/auth_repository.dart';
 import 'data/category_repository.dart';
 import 'data/poi_repository.dart';
+import 'data/post_repository.dart';
 import 'data/profile_repository.dart';
+import 'data/report_repository.dart';
 import 'screens/explore_screen.dart';
 import 'services/location_service.dart';
+import 'services/photo_picker.dart';
 import 'services/secure_session_storage.dart';
 import 'widgets/poi_map.dart';
 
@@ -43,9 +46,17 @@ Future<void> main() async {
         Provider<LocationService>(
           create: (_) => const GeolocatorLocationService(),
         ),
+        Provider<PostRepository>(create: (_) => SupabasePostRepository(client)),
+        Provider<ReportRepository>(
+          create: (_) => SupabaseReportRepository(client),
+        ),
+        Provider<PhotoPicker>(create: (_) => DevicePhotoPicker()),
         Provider<ExploreMapBuilder>.value(
-          value: (explore, bottomFraction) =>
-              PoiMap(explore: explore, bottomFraction: bottomFraction),
+          value: (explore, bottomFraction, onOpenPoi) => PoiMap(
+            explore: explore,
+            bottomFraction: bottomFraction,
+            onOpenPoi: onOpenPoi,
+          ),
         ),
       ],
       child: const SnapmapApp(),
