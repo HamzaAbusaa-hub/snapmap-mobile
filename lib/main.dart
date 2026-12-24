@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'config/env.dart';
 import 'data/category_repository.dart';
+import 'data/poi_repository.dart';
+import 'services/location_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +27,10 @@ Future<void> main() async {
       providers: [
         Provider<CategoryRepository>(
           create: (_) => SupabaseCategoryRepository(client),
+        ),
+        Provider<PoiRepository>(create: (_) => SupabasePoiRepository(client)),
+        Provider<LocationService>(
+          create: (_) => const GeolocatorLocationService(),
         ),
       ],
       child: const SnapmapApp(),

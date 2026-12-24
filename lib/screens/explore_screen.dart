@@ -1,72 +1,86 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../controllers/explore_controller.dart';
 import '../data/category_repository.dart';
-import '../models/poi_category.dart';
+import '../data/poi_repository.dart';
+import '../services/location_service.dart';
+import '../widgets/category_style.dart';
+import '../widgets/poi_list_tile.dart';
 
-/// The Explore tab: the map with nearby POIs, search and filters.
-/// For now it shows the category filter chips loaded from Supabase.
-class ExploreScreen extends StatefulWidget {
+/// Explore tab: places around the user, filtered by category and radius.
+///
+/// The top part is a placeholder for now; the Google map goes there next.
+/// The list of places sits in a sheet that the user can drag up and down.
+class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
 
   @override
-  State<ExploreScreen> createState() => _ExploreScreenState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (context) => ExploreController(
+        categories: context.read<CategoryRepository>(),
+        pois: context.read<PoiRepository>(),
+        location: context.read<LocationService>(),
+      )..start(),
+      child: const _ExploreView(),
+    );
+  }
 }
 
-class _ExploreScreenState extends State<ExploreScreen> {
-  late Future<List<PoiCategory>> _categories;
-  final Set<int> _selectedCategoryIds = {};
+class _ExploreView extends StatefulWidget {
+  const _ExploreView();
+
+  @override
+  State<_ExploreView> createState() => _ExploreViewState();
+}
+
+class _ExploreViewState extends State<_ExploreView> {
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    _categories = _loadCategories();
+    // Coming back from the phone's settings: check the location again.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (mounted) context.read<ExploreController>().onAppResumed();
+      },
+    );
   }
 
-  Future<List<PoiCategory>> _loadCategories() {
-    return context.read<CategoryRepository>().fetchAll();
-  }
-
-  void _retry() {
-    setState(() {
-      _categories = _loadCategories();
-    });
-  }
-
-  void _toggleCategory(int id, bool selected) {
-    setState(() {
-      if (selected) {
-        _selectedCategoryIds.add(id);
-      } else {
-        _selectedCategoryIds.remove(id);
-      }
-    });
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final explore = context.watch<ExploreController>();
     return Scaffold(
       appBar: AppBar(title: const Text('Snapmap')),
       body: Column(
         children: [
-          FutureBuilder<List<PoiCategory>>(
-            future: _categories,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const LinearProgressIndicator();
-              }
-              if (snapshot.hasError) {
-                return _LoadError(onRetry: _retry);
-              }
-              return _CategoryChips(
-                categories: snapshot.data!,
-                selectedIds: _selectedCategoryIds,
-                onToggle: _toggleCategory,
-              );
-            },
-          ),
-          const Expanded(
-            child: Center(child: Text('The map will appear here')),
+          _CategoryBar(explore: explore),
+          if (explore.locationProblem case final problem?)
+            _LocationBanner(problem: problem, onFix: explore.useMyLocation),
+          Expanded(
+            child: Stack(
+              children: [
+                const Positioned.fill(child: _MapPlaceholder()),
+                DraggableScrollableSheet(
+                  initialChildSize: 0.55,
+                  minChildSize: 0.2,
+                  snap: true,
+                  snapSizes: const [0.55],
+                  builder: (context, scrollController) => _NearbySheet(
+                    explore: explore,
+                    scrollController: scrollController,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -74,33 +88,38 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 }
 
-/// A horizontal row of filter chips, one per category.
-class _CategoryChips extends StatelessWidget {
-  const _CategoryChips({
-    required this.categories,
-    required this.selectedIds,
-    required this.onToggle,
-  });
+/// The category filter chips (Nature, Urban, ...).
+class _CategoryBar extends StatelessWidget {
+  const _CategoryBar({required this.explore});
 
-  final List<PoiCategory> categories;
-  final Set<int> selectedIds;
-  final void Function(int id, bool selected) onToggle;
+  final ExploreController explore;
 
   @override
   Widget build(BuildContext context) {
+    if (explore.categoriesFailed) {
+      return _InlineError(
+        message: 'Could not load categories.',
+        onRetry: explore.retry,
+      );
+    }
+    final categories = explore.categories;
     return SizedBox(
       height: 56,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         itemCount: categories.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final category = categories[index];
           return FilterChip(
+            avatar: Icon(
+              categoryIcon(category.name),
+              color: categoryColor(category.markerHue),
+            ),
             label: Text(category.name),
-            selected: selectedIds.contains(category.id),
-            onSelected: (selected) => onToggle(category.id, selected),
+            selected: explore.isCategorySelected(category.id),
+            onSelected: (_) => explore.toggleCategory(category.id),
           );
         },
       ),
@@ -108,25 +127,346 @@ class _CategoryChips extends StatelessWidget {
   }
 }
 
-/// Shown when the categories could not be loaded (for example, offline).
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onRetry});
+/// Shown when we can't use the phone's location.
+class _LocationBanner extends StatelessWidget {
+  const _LocationBanner({required this.problem, required this.onFix});
 
+  final LocationProblem problem;
+  final VoidCallback onFix;
+
+  @override
+  Widget build(BuildContext context) {
+    final (message, action) = switch (problem) {
+      LocationProblem.denied => ('Location permission is off.', 'Allow'),
+      LocationProblem.deniedForever => (
+        'Location permission is blocked for Snapmap.',
+        'Settings',
+      ),
+      LocationProblem.serviceDisabled => (
+        'Location is turned off on your phone.',
+        'Turn on',
+      ),
+      LocationProblem.unavailable => (
+        'Could not find your location.',
+        'Try again',
+      ),
+    };
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+        child: Row(
+          children: [
+            Icon(
+              Icons.location_off_outlined,
+              color: colors.onSecondaryContainer,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                '$message Showing places around Amman.',
+                style: TextStyle(color: colors.onSecondaryContainer),
+              ),
+            ),
+            TextButton(onPressed: onFix, child: Text(action)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Placeholder until the Google map is added.
+class _MapPlaceholder extends StatelessWidget {
+  const _MapPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: colors.surfaceContainerHighest,
+      child: Align(
+        alignment: const Alignment(0, -0.75),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.map_outlined, size: 48, color: colors.onSurfaceVariant),
+            const SizedBox(height: 8),
+            Text(
+              'The map will appear here',
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The draggable sheet with the list of places.
+class _NearbySheet extends StatelessWidget {
+  const _NearbySheet({required this.explore, required this.scrollController});
+
+  final ExploreController explore;
+  final ScrollController scrollController;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      elevation: 4,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      clipBehavior: Clip.antiAlias,
+      child: CustomScrollView(
+        // Using the sheet's controller lets a drag on the list move the sheet.
+        controller: scrollController,
+        slivers: [
+          SliverToBoxAdapter(child: _SheetHeader(explore: explore)),
+          ..._content(),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _content() {
+    final pois = explore.pois;
+    if (pois.isEmpty) {
+      final Widget message;
+      if (explore.isLocating) {
+        message = const _SheetMessage.loading('Finding your location…');
+      } else if (explore.isLoading) {
+        message = const _SheetMessage.loading('Looking for places…');
+      } else if (explore.failed) {
+        message = _SheetMessage.error(onRetry: explore.retry);
+      } else {
+        message = _EmptyResults(explore: explore);
+      }
+      return [SliverToBoxAdapter(child: message)];
+    }
+    return [
+      if (explore.failed)
+        SliverToBoxAdapter(
+          child: _InlineError(
+            message: 'Could not update the list.',
+            onRetry: explore.retry,
+          ),
+        ),
+      SliverList.builder(
+        itemCount: pois.length,
+        itemBuilder: (context, index) => PoiListTile(poi: pois[index]),
+      ),
+      if (explore.hasMore)
+        SliverToBoxAdapter(child: _ShowMoreButton(explore: explore)),
+      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+    ];
+  }
+}
+
+/// Drag handle, the number of places, and the radius and sort menus.
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader({required this.explore});
+
+  final ExploreController explore;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        const SizedBox(height: 8),
+        Container(
+          width: 32,
+          height: 4,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.outlineVariant,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 16, right: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(_title(), style: theme.textTheme.titleMedium),
+              ),
+              PopupMenuButton<int>(
+                tooltip: 'Search radius',
+                initialValue: explore.radiusKm,
+                onSelected: explore.setRadiusKm,
+                itemBuilder: (context) => [
+                  for (final km in ExploreController.radiusOptionsKm)
+                    PopupMenuItem(value: km, child: Text('$km km')),
+                ],
+                child: _MenuLabel(
+                  icon: Icons.straighten,
+                  text: '${explore.radiusKm} km',
+                ),
+              ),
+              PopupMenuButton<PoiSort>(
+                tooltip: 'Sort',
+                initialValue: explore.sort,
+                onSelected: explore.setSort,
+                itemBuilder: (context) => [
+                  for (final sort in PoiSort.values)
+                    PopupMenuItem(value: sort, child: Text(sort.label)),
+                ],
+                child: _MenuLabel(icon: Icons.sort, text: explore.sort.label),
+              ),
+            ],
+          ),
+        ),
+        if (explore.isLoading && explore.pois.isNotEmpty)
+          const LinearProgressIndicator()
+        else
+          const SizedBox(height: 4),
+      ],
+    );
+  }
+
+  String _title() {
+    final count = explore.pois.length;
+    if (count == 0) return 'Places nearby';
+    if (explore.hasMore) return '$count+ places';
+    return count == 1 ? '1 place' : '$count places';
+  }
+}
+
+class _MenuLabel extends StatelessWidget {
+  const _MenuLabel({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 4),
+          Text(text),
+          const Icon(Icons.arrow_drop_down, size: 20),
+        ],
+      ),
+    );
+  }
+}
+
+/// A spinner or an error in the middle of the sheet.
+class _SheetMessage extends StatelessWidget {
+  const _SheetMessage.loading(this.text) : onRetry = null;
+
+  const _SheetMessage.error({required VoidCallback this.onRetry})
+    : text = 'Could not load places. Check your internet connection.';
+
+  final String text;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final retry = onRetry;
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        children: [
+          if (retry == null)
+            const CircularProgressIndicator()
+          else
+            const Icon(Icons.wifi_off, size: 40),
+          const SizedBox(height: 16),
+          Text(text, textAlign: TextAlign.center),
+          if (retry != null) ...[
+            const SizedBox(height: 16),
+            FilledButton.tonal(onPressed: retry, child: const Text('Retry')),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown when the search finds nothing.
+class _EmptyResults extends StatelessWidget {
+  const _EmptyResults({required this.explore});
+
+  final ExploreController explore;
+
+  @override
+  Widget build(BuildContext context) {
+    final biggest = ExploreController.radiusOptionsKm.last;
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        children: [
+          const Icon(Icons.travel_explore, size: 40),
+          const SizedBox(height: 16),
+          Text(
+            'No places found within ${explore.radiusKm} km.',
+            textAlign: TextAlign.center,
+          ),
+          if (explore.radiusKm < biggest) ...[
+            const SizedBox(height: 16),
+            FilledButton.tonal(
+              onPressed: () => explore.setRadiusKm(biggest),
+              child: Text('Search within $biggest km'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Show more" at the end of the list, to load the next 20 places.
+class _ShowMoreButton extends StatelessWidget {
+  const _ShowMoreButton({required this.explore});
+
+  final ExploreController explore;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Center(
+        child: explore.isLoadingMore
+            ? const Padding(
+                padding: EdgeInsets.all(12),
+                child: SizedBox.square(
+                  dimension: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            : TextButton(
+                onPressed: explore.loadMore,
+                child: Text(
+                  explore.loadMoreFailed
+                      ? 'Could not load more. Try again'
+                      : 'Show more',
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// A one-line error with a Retry button.
+class _InlineError extends StatelessWidget {
+  const _InlineError({required this.message, required this.onRetry});
+
+  final String message;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.only(left: 16, right: 8),
       child: Row(
         children: [
           const Icon(Icons.wifi_off),
           const SizedBox(width: 12),
-          const Expanded(
-            child: Text(
-              'Could not load categories. Check your internet connection.',
-            ),
-          ),
+          Expanded(child: Text(message)),
           TextButton(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),
