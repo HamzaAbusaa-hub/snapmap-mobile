@@ -680,8 +680,6 @@ places, photos, reports), so they run with a test account.
 
 **Challenges and how we handled them**
 
-- **From web to mobile:** the original SRS described a web app, so we rewrote
-  it as SRS v4.0 for Android with Flutter and Supabase, keeping the features.
 - **An earlier deadline:** the presentation was due on 30 Dec, before the
   SPMP's demo date and during exams, so we built in small, tested increments.
 - **Google Maps billing:** a billing account is needed even though map loads
