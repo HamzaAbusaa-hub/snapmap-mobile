@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../services/location_service.dart';
 import '../services/onboarding_store.dart';
 
-/// Shown on the first launch (SRS 2.4): what Snapmap does, and why it asks
+/// Shown on the first launch (SRS 2.1.2 and 3.2.1.1): what Snapmap does, and why it asks
 /// for the location "while using the app".
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({required this.onFinished, super.key});

@@ -4,7 +4,7 @@ import '../screens/auth/sign_in_screen.dart';
 import '../screens/auth/sign_up_screen.dart';
 
 /// Shown to guests on the tabs that need an account (Add and Profile).
-/// Guests can still explore the map without signing in (SRS 2.5).
+/// Guests can still explore the map without signing in (SRS 2.1.2).
 class SignInPrompt extends StatelessWidget {
   const SignInPrompt({required this.icon, required this.message, super.key});
 

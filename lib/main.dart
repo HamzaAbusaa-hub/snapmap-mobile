@@ -28,7 +28,7 @@ Future<void> main() async {
   await Supabase.initialize(
     url: Env.supabaseUrl,
     publishableKey: Env.supabasePublishableKey,
-    // Keep the signed-in session in encrypted storage (SRS 5.3).
+    // Keep the signed-in session in encrypted storage (SRS 3.5.2).
     authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
   );
 
