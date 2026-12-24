@@ -617,18 +617,19 @@ Phone: TECNO Phantom X, Android, USB debugging.
 | S1 | Open the app | Categories load from Supabase | ✅ |
 | S2 | Explore with location allowed | Google map with coloured markers, radius circle, "7 places" within 25 km | ✅ |
 | S3 | Tap a place in the list | Its page opens | ✅ Abdali Boulevard: category, distance, description, photos section |
-| S4 | Create an account | Signed in, name shown on Profile | Not run yet |
+| S4 | Create an account | Signed in, name shown on Profile | ✅ "Snapmap Demo": name and email on Profile |
 | S5 | Add a place with My location / Pick on map | The place's page opens and the place is on the map | Not run yet |
-| S6 | Similar name within 50 m | The warning appears | Not run yet |
-| S7 | Upload 2 photos | Photos appear on the place page and in My photos | Not run yet |
-| S8 | Report a place twice | Thanks, then "You already reported this." | Not run yet |
+| S6 | Similar name within 50 m | The warning appears | ✅ "JUST Campus" 21 m away: "Is it already on the map?" |
+| S7 | Upload 2 photos | Photos appear on the place page and in My photos | ✅ in part: 1 photo to JUST Campus, shown on the place page and in My photos |
+| S8 | Report a place twice | Thanks, then "You already reported this." | ✅ in part: a photo reported twice, thanks then "You already reported this." |
 | S9 | Search by name | Only matching places | ✅ "Rainbow" → 1 place, Rainbow Street |
 | S10 | Turn off the internet, then Retry | Error message, then the list loads | Not run yet |
 | S11 | Forgot password (project owner's email) | Email link opens the app and asks for a new password | Not run yet |
-| S12 | Delete a test account | Signed out; its photos are gone; its places stay | Not run yet |
+| S12 | Delete a test account | Signed out; its photos are gone; its places stay | ✅ "Your account was deleted.", signed out, its photo gone (it had added no places) |
 
-S1–S3 and S9 were run on 24 Dec 2026. The other cases change data (accounts,
-places, photos, reports), so they run with a test account.
+The tests marked ✅ were run on 24 Dec 2026. S4, S6, S7, S8 and S12 were run with a
+test account (Snapmap Demo) while recording the demo video, and the account was
+deleted at the end. S5, S10 and S11 have not been run yet.
 
 ### 7.5 Defects found and fixed
 
