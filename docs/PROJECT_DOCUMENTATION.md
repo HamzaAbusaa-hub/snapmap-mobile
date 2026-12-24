@@ -7,10 +7,6 @@ This document follows the eight items the course asks for. The SRS (v4.0) and
 the SPMP (IEEE 1058) are the reference documents; this file explains what we
 built, how, and what we learnt.
 
-> **To the team:** lines marked **[Team]** need your own words (your real
-> challenges, conflicts and work split). Everything else describes the code,
-> the database and the tests in this repository.
-
 ## Contents
 
 1. [Problem identification](#1-problem-identification)
@@ -84,9 +80,6 @@ SPMP's demo date. The SPMP's re-planning rule for an earlier presentation
 applied: we moved all development into one intensive build, merged feature
 by feature through pull requests (see section 6), and kept the remaining
 days for testing on phones, the demo video and the presentation.
-
-**[Team]** Add the dates of your class reviews and any other milestones you
-want to show.
 
 ## 3. Requirements and architecture
 
@@ -276,7 +269,6 @@ the RACI matrix) and one or more contributors.
 
 **Communication:** the SPMP uses the course's two weekly meetings for
 reviews and feedback; code is reviewed through GitHub pull requests.
-**[Team]** Add the other channels you used (for example your group chat).
 **Decisions** (for example: Android with Flutter, no Google Play, Google
 Maps kept) were agreed by the team and recorded in the SRS and SPMP.
 
@@ -287,8 +279,25 @@ manager created the GitHub repository, the Supabase project and the Google
 Maps key so the work could start at once; the others can be added as
 collaborators.
 
-**[Team]** Describe how the work was really split, and any conflicts and how
-you solved them.
+**Main outputs per area** (each lead coordinated the work in their area):
+
+| Area (lead) | Main outputs |
+|---|---|
+| Project management (Hamza) | SPMP, schedule and risk register; GitHub repository and pull requests |
+| Mobile (Husam) | The Flutter app, the Google map, the release APK |
+| Backend (Abdallah) | 3 SQL migrations, Row Level Security on every table, 5 SQL functions |
+| Frontend and UI/UX (Saed) | Material 3 screens, the welcome screen, empty and error states |
+| QA, testing and integration (Hamzeh) | QA plan, 40 automated tests, 15 database test cases, the phone checklist |
+
+**Conflicts and how we resolved them.** The main conflicts were between the
+plan and our constraints:
+
+| Conflict | Resolution |
+|---|---|
+| Exam period vs. development time | Sprint 3 at reduced load; when the presentation came early, the SPMP's re-planning rule |
+| No budget vs. Google Maps billing | Kept on the risk register as R5, with a fallback; map loads on Android are free |
+| Planned account owners vs. starting fast | The project manager created the accounts; the others can join as collaborators |
+| SRS v4.0 vs. the revised SPMP | The gaps (Google Play, a public privacy page) are listed to fix in the SRS |
 
 ## 5. Planned and implemented approach
 
@@ -607,16 +616,19 @@ Phone: TECNO Phantom X, Android, USB debugging.
 |---|---|---|---|
 | S1 | Open the app | Categories load from Supabase | ✅ |
 | S2 | Explore with location allowed | Google map with coloured markers, radius circle, "7 places" within 25 km | ✅ |
-| S3 | Tap a place in the list | Its page opens | **[Team]** |
-| S4 | Create an account | Signed in, name shown on Profile | **[Team]** |
-| S5 | Add a place with My location / Pick on map | The place's page opens and the place is on the map | **[Team]** |
-| S6 | Similar name within 50 m | The warning appears | **[Team]** |
-| S7 | Upload 2 photos | Photos appear on the place page and in My photos | **[Team]** |
-| S8 | Report a place twice | Thanks, then "You already reported this." | **[Team]** |
-| S9 | Search by name | Only matching places | **[Team]** |
-| S10 | Turn off the internet, then Retry | Error message, then the list loads | **[Team]** |
-| S11 | Forgot password (project owner's email) | Email link opens the app and asks for a new password | **[Team]** |
-| S12 | Delete a test account | Signed out; its photos are gone; its places stay | **[Team]** |
+| S3 | Tap a place in the list | Its page opens | ✅ Abdali Boulevard: category, distance, description, photos section |
+| S4 | Create an account | Signed in, name shown on Profile | Not run yet |
+| S5 | Add a place with My location / Pick on map | The place's page opens and the place is on the map | Not run yet |
+| S6 | Similar name within 50 m | The warning appears | Not run yet |
+| S7 | Upload 2 photos | Photos appear on the place page and in My photos | Not run yet |
+| S8 | Report a place twice | Thanks, then "You already reported this." | Not run yet |
+| S9 | Search by name | Only matching places | ✅ "Rainbow" → 1 place, Rainbow Street |
+| S10 | Turn off the internet, then Retry | Error message, then the list loads | Not run yet |
+| S11 | Forgot password (project owner's email) | Email link opens the app and asks for a new password | Not run yet |
+| S12 | Delete a test account | Signed out; its photos are gone; its places stay | Not run yet |
+
+S1–S3 and S9 were run on 24 Dec 2026. The other cases change data (accounts,
+places, photos, reports), so they run with a test account.
 
 ### 7.5 Defects found and fixed
 
@@ -666,8 +678,20 @@ Phone: TECNO Phantom X, Android, USB debugging.
   Play, a public privacy page) no longer match the SPMP; the SRS should be
   updated when a decision changes.
 
-**[Team]** Add what each of you learnt, and the challenges and conflicts you
-want to mention in the presentation.
+**Challenges and how we handled them**
+
+- **From web to mobile:** the original SRS described a web app, so we rewrote
+  it as SRS v4.0 for Android with Flutter and Supabase, keeping the features.
+- **An earlier deadline:** the presentation was due on 30 Dec, before the
+  SPMP's demo date and during exams, so we built in small, tested increments.
+- **Google Maps billing:** a billing account is needed even though map loads
+  on Android are free (risk R5); the key is restricted to our app.
+- **No emulator:** the Android emulator needs a hypervisor driver, so every
+  build ran on a real phone over USB debugging.
+- **Email limits:** Supabase's built-in email sends only a few emails per
+  hour, and only to project members, so email confirmation is off for the demo.
+- **Secrets:** keys live in Git-ignored files, and only the publishable key
+  ships in the app.
 
 ### 8.2 Recommendations for the next version
 
