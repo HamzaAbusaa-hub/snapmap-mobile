@@ -14,7 +14,8 @@ Snapmap is an Android app (Flutter + Supabase) for finding photo spots near you,
 
 | File | What it is |
 |---|---|
-| `Snapmap_Presentation.pdf` | The slides (23 slides, about 25 minutes) |
+| `Snapmap_Presentation.pptx` | The slides in PowerPoint, with the speaker notes; the demo video on slide 18 plays by itself |
+| `Snapmap_Presentation.pdf` | The same 23 slides as a PDF (the video shows as a picture) |
 | `Snapmap_Demo_Video.mp4` | Two-minute screen recording of every feature on our phone (it also plays on slide 18) |
 | `Snapmap_Speaker_Script.pdf` | Who presents which slides, how long, and what to say |
 
