@@ -12,6 +12,7 @@ import 'data/profile_repository.dart';
 import 'data/report_repository.dart';
 import 'screens/explore_screen.dart';
 import 'services/location_service.dart';
+import 'services/onboarding_store.dart';
 import 'services/photo_picker.dart';
 import 'services/secure_session_storage.dart';
 import 'widgets/poi_map.dart';
@@ -32,9 +33,11 @@ Future<void> main() async {
   );
 
   final client = Supabase.instance.client;
+  final onboarding = await PrefsOnboardingStore.open();
   runApp(
     MultiProvider(
       providers: [
+        Provider<OnboardingStore>.value(value: onboarding),
         Provider<AuthRepository>(create: (_) => SupabaseAuthRepository(client)),
         Provider<ProfileRepository>(
           create: (_) => SupabaseProfileRepository(client),

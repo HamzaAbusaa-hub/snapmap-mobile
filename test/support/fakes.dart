@@ -18,6 +18,7 @@ import 'package:snapmap/models/poi_category.dart';
 import 'package:snapmap/models/poi_details.dart';
 import 'package:snapmap/screens/explore_screen.dart';
 import 'package:snapmap/services/location_service.dart';
+import 'package:snapmap/services/onboarding_store.dart';
 import 'package:snapmap/services/photo_picker.dart';
 
 /// Where the fake phone is in the tests: JUST campus, Irbid.
@@ -389,8 +390,21 @@ class FakeAuthRepository implements AuthRepository {
   );
 }
 
+/// Remembers the welcome screen in memory. Done by default, so most tests
+/// start on the tabs.
+class FakeOnboardingStore implements OnboardingStore {
+  FakeOnboardingStore({this.isDone = true});
+
+  @override
+  bool isDone;
+
+  @override
+  Future<void> markDone() async => isDone = true;
+}
+
 /// The whole app, with fakes instead of Supabase and the GPS.
 Widget buildTestApp({
+  OnboardingStore? onboarding,
   CategoryRepository? categories,
   PoiRepository? pois,
   LocationService? location,
@@ -403,6 +417,9 @@ Widget buildTestApp({
   final profileRepository = profiles ?? FakeProfileRepository();
   return MultiProvider(
     providers: [
+      Provider<OnboardingStore>.value(
+        value: onboarding ?? FakeOnboardingStore(),
+      ),
       Provider<AuthRepository>.value(
         value:
             auth ??
