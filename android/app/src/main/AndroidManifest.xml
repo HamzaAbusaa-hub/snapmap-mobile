@@ -1,6 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Talk to Supabase. Debug builds add this on their own, but the release
+         APK we demo needs it here. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Location "while using the app", to show places near the user (SRS). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
-        android:label="snapmap"
+        android:label="Snapmap"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
