@@ -44,6 +44,21 @@ void main() {
     expect(explore.hasMore, isFalse);
   });
 
+  test('selectPoi remembers the place shown on the map', () async {
+    final explore = ExploreController(
+      categories: FakeCategoryRepository(),
+      pois: FakePoiRepository(),
+      location: FakeLocationService(),
+    );
+    await explore.start();
+
+    explore.selectPoi(explore.pois.last);
+    expect(explore.selectedPoi?.name, 'Shawarma Corner');
+
+    explore.selectPoi(null);
+    expect(explore.selectedPoi, isNull);
+  });
+
   test('a slow old answer does not replace a newer search', () async {
     final pois = ControlledPoiRepository();
     final explore = ExploreController(

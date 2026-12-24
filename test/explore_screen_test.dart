@@ -129,6 +129,22 @@ void main() {
     expect(find.text('Campus Garden'), findsOneWidget);
   });
 
+  testWidgets('tapping a place in the list shows it on the map', (
+    tester,
+  ) async {
+    await openApp(tester);
+    expect(find.text('Map: no place'), findsOneWidget);
+
+    await tester.tap(find.text('Shawarma Corner'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Map: Shawarma Corner'), findsOneWidget);
+    final tile = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, 'Shawarma Corner'),
+    );
+    expect(tile.selected, isTrue);
+  });
+
   testWidgets('offers a bigger radius when nothing is found', (tester) async {
     final pois = FakePoiRepository(pois: []);
     await openApp(tester, pois: pois);
