@@ -25,6 +25,10 @@ void main() {
 
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(bar.selectedIndex, 2);
-    expect(find.text('Your profile will appear here'), findsOneWidget);
+    // Guests are asked to sign in (SRS 3.2.2).
+    expect(
+      find.text('Sign in to see your profile and the photos you shared.'),
+      findsOneWidget,
+    );
   });
 }

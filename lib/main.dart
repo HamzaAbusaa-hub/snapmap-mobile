@@ -4,10 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'config/env.dart';
+import 'data/auth_repository.dart';
 import 'data/category_repository.dart';
 import 'data/poi_repository.dart';
+import 'data/profile_repository.dart';
 import 'screens/explore_screen.dart';
 import 'services/location_service.dart';
+import 'services/secure_session_storage.dart';
 import 'widgets/poi_map.dart';
 
 Future<void> main() async {
@@ -21,12 +24,18 @@ Future<void> main() async {
   await Supabase.initialize(
     url: Env.supabaseUrl,
     publishableKey: Env.supabasePublishableKey,
+    // Keep the signed-in session in encrypted storage (SRS 5.3).
+    authOptions: FlutterAuthClientOptions(localStorage: SecureSessionStorage()),
   );
 
   final client = Supabase.instance.client;
   runApp(
     MultiProvider(
       providers: [
+        Provider<AuthRepository>(create: (_) => SupabaseAuthRepository(client)),
+        Provider<ProfileRepository>(
+          create: (_) => SupabaseProfileRepository(client),
+        ),
         Provider<CategoryRepository>(
           create: (_) => SupabaseCategoryRepository(client),
         ),
