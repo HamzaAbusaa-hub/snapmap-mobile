@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'map_screen.dart';
-import 'nearby_screen.dart';
+import 'add_screen.dart';
+import 'explore_screen.dart';
 import 'profile_screen.dart';
 
 /// The main screen: shows one tab at a time and the navigation bar
-/// at the bottom (Map, Nearby, Profile).
+/// at the bottom (Explore, Add, Profile), as described in the SRS.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -17,8 +17,8 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
   static const List<Widget> _screens = [
-    MapScreen(),
-    NearbyScreen(),
+    ExploreScreen(),
+    AddScreen(),
     ProfileScreen(),
   ];
 
@@ -35,14 +35,14 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: 'Map',
+            icon: Icon(Icons.explore_outlined),
+            selectedIcon: Icon(Icons.explore),
+            label: 'Explore',
           ),
           NavigationDestination(
-            icon: Icon(Icons.list_alt_outlined),
-            selectedIcon: Icon(Icons.list_alt),
-            label: 'Nearby',
+            icon: Icon(Icons.add_circle_outline),
+            selectedIcon: Icon(Icons.add_circle),
+            label: 'Add',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
